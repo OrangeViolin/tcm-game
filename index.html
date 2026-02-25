@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>中医知识闯关</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--copper:#8B4513;--gold:#D4A574;--ink-green:#2D5016;--vermilion:#8B0000;--bg-dark:#1a0f0a;--bg-paper:#2a1f15;--text-light:#f0e6d3;--text-gold:#e8c67a;--purple:#7B2D8E;--success:#4CAF50;--danger:#e74c3c}
+body{font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;background:var(--bg-dark);color:var(--text-light);min-height:100vh;overflow-x:hidden}
+.container{max-width:480px;margin:0 auto;padding:10px;min-height:100vh;position:relative}
+/* Screens */
+.screen{display:none;animation:fadeIn .4s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+/* Header */
+.game-header{text-align:center;padding:20px 0 10px;position:relative}
+.game-title{font-size:2em;color:var(--text-gold);text-shadow:0 2px 8px rgba(139,69,19,.6);letter-spacing:4px;font-weight:900}
+.game-subtitle{font-size:.85em;color:var(--gold);margin-top:4px;letter-spacing:2px}
+/* Buttons */
+.btn{display:inline-block;padding:12px 32px;border:2px solid var(--gold);background:linear-gradient(135deg,var(--copper),#6b3410);color:var(--text-gold);font-size:1em;border-radius:8px;cursor:pointer;transition:all .3s;font-family:inherit;letter-spacing:2px;text-align:center}
+.btn:hover,.btn:active{background:linear-gradient(135deg,#a0522d,var(--copper));transform:translateY(-1px);box-shadow:0 4px 15px rgba(139,69,19,.5)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-small{padding:8px 16px;font-size:.85em}
+.btn-danger{border-color:var(--vermilion);background:linear-gradient(135deg,var(--vermilion),#5a0000)}
+.btn-success{border-color:var(--success);background:linear-gradient(135deg,#2d7d32,#1b5e20)}
+.btn-block{display:block;width:100%;margin:8px 0}
+/* Cards */
+.card{background:linear-gradient(135deg,rgba(42,31,21,.95),rgba(26,15,10,.98));border:1px solid rgba(212,165,116,.3);border-radius:12px;padding:16px;margin:10px 0;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+/* Level Select */
+.level-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:10px 0}
+.level-card{background:linear-gradient(135deg,rgba(42,31,21,.9),rgba(26,15,10,.95));border:1px solid rgba(212,165,116,.2);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+.level-card:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 4px 15px rgba(139,69,19,.3)}
+.level-card.locked{opacity:.5;cursor:not-allowed}
+.level-card.locked:hover{transform:none;box-shadow:none}
+.level-card .level-num{font-size:1.5em;color:var(--text-gold);font-weight:900}
+.level-card .level-name{font-size:.8em;color:var(--gold);margin-top:4px}
+.level-card .stars{margin-top:6px;font-size:1em}
+.star-empty{color:#555}.star-filled{color:#FFD700}
+/* Status bar */
+.status-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 0;gap:8px}
+.hp-bar{flex:1;height:20px;background:rgba(0,0,0,.4);border-radius:10px;overflow:hidden;border:1px solid rgba(212,165,116,.3)}
+.hp-fill{height:100%;background:linear-gradient(90deg,var(--vermilion),#c0392b);transition:width .5s;border-radius:10px;position:relative}
+.hp-fill::after{content:attr(data-hp);position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:.7em;color:#fff;font-weight:bold}
+.timer{font-size:1.1em;color:var(--text-gold);font-weight:bold;min-width:50px;text-align:center}
+.timer.warning{color:var(--danger);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+/* Questions */
+.scene-desc{font-size:.9em;color:var(--gold);padding:10px 14px;background:rgba(139,69,19,.15);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;margin:10px 0;line-height:1.6}
+.question-counter{text-align:center;color:var(--gold);font-size:.85em;margin:8px 0}
+.question-text{font-size:1.05em;color:var(--text-light);margin:10px 0;line-height:1.6;font-weight:500}
+.options{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.option{padding:12px 16px;background:rgba(42,31,21,.8);border:1.5px solid rgba(212,165,116,.25);border-radius:10px;cursor:pointer;transition:all .3s;font-size:.95em;line-height:1.4}
+.option:hover{border-color:var(--gold);background:rgba(139,69,19,.2)}
+.option.selected{border-color:var(--text-gold);background:rgba(139,69,19,.3)}
+.option.correct{border-color:var(--success);background:rgba(76,175,80,.2);color:#a5d6a7}
+.option.wrong{border-color:var(--danger);background:rgba(231,76,60,.15);color:#ef9a9a}
+.option.disabled{pointer-events:none}
+/* Knowledge highlights */
+.k-highlight{color:var(--purple);font-weight:bold;cursor:pointer;border-bottom:1px dashed var(--purple);transition:color .2s}
+.k-highlight:hover{color:#a855f7}
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.active{display:flex}
+.modal{background:linear-gradient(135deg,#2a1f15,#1a0f0a);border:2px solid var(--gold);border-radius:16px;padding:20px;max-width:420px;width:100%;max-height:80vh;overflow-y:auto;animation:modalIn .3s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.modal-title{font-size:1.2em;color:var(--text-gold);text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid rgba(212,165,116,.3)}
+.modal-close{float:right;background:none;border:none;color:var(--gold);font-size:1.3em;cursor:pointer;padding:0 4px}
+/* Result screen */
+.result-stars{text-align:center;font-size:2.5em;margin:10px 0}
+.result-msg{text-align:center;font-size:1.1em;color:var(--text-gold);margin:8px 0}
+.result-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.stat-item{text-align:center;padding:10px;background:rgba(0,0,0,.3);border-radius:8px}
+.stat-value{font-size:1.4em;color:var(--text-gold);font-weight:bold}
+.stat-label{font-size:.75em;color:var(--gold);margin-top:2px}
+/* Achievement */
+.achievement-popup{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#2a1f15,#1a0f0a);border:2px solid #FFD700;border-radius:12px;padding:14px 24px;z-index:200;animation:achieveIn .5s ease,achieveOut .5s ease 2.5s forwards;display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(255,215,0,.3)}
+@keyframes achieveIn{from{opacity:0;transform:translateX(-50%) translateY(-30px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes achieveOut{to{opacity:0;transform:translateX(-50%) translateY(-30px)}}
+.achieve-icon{font-size:1.8em}
+.achieve-text{color:var(--text-gold);font-size:.9em}
+.achieve-name{font-weight:bold;color:#FFD700}
+/* Badge grid */
+.badge-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.badge-item{text-align:center;padding:12px 8px;background:rgba(0,0,0,.3);border-radius:10px;border:1px solid rgba(212,165,116,.15)}
+.badge-item.unlocked{border-color:var(--gold);background:rgba(139,69,19,.15)}
+.badge-item.locked{opacity:.4;filter:grayscale(1)}
+.badge-icon{font-size:1.8em;margin-bottom:4px}
+.badge-name{font-size:.75em;color:var(--gold)}
+/* Stats panel */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stats-card{text-align:center;padding:14px;background:rgba(0,0,0,.3);border-radius:10px;border:1px solid rgba(212,165,116,.15)}
+.stats-card .val{font-size:1.6em;color:var(--text-gold);font-weight:bold}
+.stats-card .lbl{font-size:.75em;color:var(--gold);margin-top:2px}
+/* Share card */
+.share-card{background:linear-gradient(135deg,#3d2b1f,#1a0f0a);border:3px solid var(--gold);border-radius:16px;padding:20px;text-align:center;position:relative;overflow:hidden}
+.share-card::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 L35 20 L50 20 L38 30 L42 45 L30 36 L18 45 L22 30 L10 20 L25 20 Z' fill='none' stroke='%23D4A574' stroke-width='.3' opacity='.1'/%3E%3C/svg%3E");opacity:.3}
+.share-card>*{position:relative;z-index:1}
+.share-title{font-size:1.3em;color:var(--text-gold);letter-spacing:3px}
+.share-stats{margin:12px 0;font-size:.9em;color:var(--gold)}
+/* Knowledge base */
+.kb-list{display:flex;flex-direction:column;gap:8px}
+.kb-item{padding:12px;background:rgba(0,0,0,.3);border-radius:8px;border-left:3px solid var(--purple);cursor:pointer;transition:all .2s}
+.kb-item:hover{background:rgba(123,45,142,.1)}
+.kb-item .kb-title{color:var(--purple);font-weight:bold;font-size:.9em}
+.kb-item .kb-preview{color:var(--gold);font-size:.75em;margin-top:4px}
+/* Tabs */
+.tab-bar{display:flex;gap:0;border-bottom:2px solid rgba(212,165,116,.3);margin-bottom:12px}
+.tab{flex:1;padding:10px;text-align:center;color:var(--gold);cursor:pointer;transition:all .2s;font-size:.85em;border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.active{color:var(--text-gold);border-bottom-color:var(--text-gold)}
+.tab-content{display:none}.tab-content.active{display:block}
+/* Progress indicator */
+.progress-dots{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(212,165,116,.2);transition:all .3s}
+.dot.done{background:var(--success)}.dot.current{background:var(--text-gold);box-shadow:0 0 8px var(--text-gold)}.dot.wrong-dot{background:var(--danger)}
+/* Sound toggle */
+.sound-toggle{position:absolute;top:20px;right:10px;background:none;border:1px solid rgba(212,165,116,.3);color:var(--gold);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1.1em;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.sound-toggle:hover{border-color:var(--gold)}
+/* Nav buttons row */
+.nav-row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;justify-content:center}
+.nav-row .btn{flex:1;min-width:100px}
+/* Milestone popup */
+.milestone-popup{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.8);z-index:150;display:flex;align-items:center;justify-content:center;animation:fadeIn .3s}
+.milestone-card{background:linear-gradient(135deg,#3d2b1f,#1a0f0a);border:2px solid #FFD700;border-radius:20px;padding:30px;text-align:center;max-width:340px;animation:modalIn .4s}
+.milestone-icon{font-size:3em;margin-bottom:10px}
+.milestone-title{font-size:1.3em;color:#FFD700;font-weight:bold;margin-bottom:8px}
+.milestone-desc{color:var(--gold);font-size:.9em;margin-bottom:16px}
+/* Confetti */
+.confetti-container{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:300;overflow:hidden}
+.confetti{position:absolute;width:8px;height:8px;top:-10px;animation:confettiFall 3s linear forwards}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+/* Responsive */
+@media(max-width:360px){.game-title{font-size:1.5em}.level-grid{grid-template-columns:repeat(2,1fr);gap:8px}.btn{padding:10px 20px;font-size:.9em}}
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg-dark)}::-webkit-scrollbar-thumb{background:var(--copper);border-radius:2px}
+/* Encourage msg */
+.encourage-msg{text-align:center;padding:10px;background:rgba(139,69,19,.15);border-radius:8px;margin:8px 0;color:var(--gold);font-size:.9em;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="container" id="app">
+
+<!-- HOME SCREEN -->
+<div class="screen active" id="screen-home">
+<div class="game-header">
+<div class="game-title">中医知识闯关</div>
+<div class="game-subtitle">传承千年智慧 妙手仁心之路</div>
+</div>
+<div style="text-align:center;margin:30px 0 20px">
+<div style="font-size:4em;margin-bottom:10px">&#x2695;</div>
+<p style="color:var(--gold);font-size:.9em;line-height:1.6">十关闯关，从学徒到名医<br>考验你的中医知识功底</p>
+</div>
+<button class="btn btn-block" onclick="showScreen('screen-levels')">开始闯关</button>
+<button class="btn btn-block" onclick="showScreen('screen-hub');switchTab('tab-stats')">数据统计</button>
+<button class="btn btn-block" onclick="showScreen('screen-hub');switchTab('tab-achieve')">成就徽章</button>
+<button class="btn btn-block" onclick="showScreen('screen-hub');switchTab('tab-kb')">知识宝库</button>
+<div style="text-align:center;margin-top:20px;font-size:.7em;color:#665544">v1.0 | 单机版 | 数据本地保存</div>
+</div>
+
+<!-- LEVEL SELECT -->
+<div class="screen" id="screen-levels">
+<div class="game-header">
+<div class="game-title" style="font-size:1.4em">选择关卡</div>
+<button class="sound-toggle" onclick="toggleSound()" id="soundBtn">&#128266;</button>
+</div>
+<div class="level-grid" id="levelGrid"></div>
+<div class="nav-row"><button class="btn btn-block" onclick="showScreen('screen-home')">返回首页</button></div>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="screen-game">
+<div class="game-header" style="padding:10px 0 5px">
+<div style="font-size:1.1em;color:var(--text-gold);font-weight:bold" id="gameLevelTitle"></div>
+<button class="sound-toggle" onclick="toggleSound()" id="soundBtn2">&#128266;</button>
+</div>
+<div class="status-bar">
+<div style="display:flex;align-items:center;gap:6px;flex:1"><span style="font-size:.8em;color:var(--gold)">气血</span><div class="hp-bar"><div class="hp-fill" id="hpFill" data-hp="100" style="width:100%"></div></div></div>
+<div class="timer" id="timerDisplay">60s</div>
+</div>
+<div class="scene-desc" id="sceneDesc"></div>
+<div class="progress-dots" id="progressDots"></div>
+<div class="question-counter" id="qCounter"></div>
+<div class="question-text" id="qText"></div>
+<div class="options" id="optionsBox"></div>
+<div id="feedbackArea" style="margin-top:8px"></div>
+<div style="text-align:center;margin-top:10px"><button class="btn btn-small" id="nextQBtn" style="display:none" onclick="nextQuestion()">下一题</button></div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div class="screen" id="screen-result">
+<div class="card" style="text-align:center;margin-top:20px">
+<div id="resultTitle" style="font-size:1.3em;color:var(--text-gold);font-weight:bold"></div>
+<div class="result-stars" id="resultStars"></div>
+<div class="result-msg" id="resultMsg"></div>
+<div class="result-stats" id="resultStats"></div>
+<div class="encourage-msg" id="encourageMsg"></div>
+</div>
+<div class="nav-row">
+<button class="btn" onclick="retryLevel()">重新挑战</button>
+<button class="btn" onclick="showScreen('screen-levels');renderLevels()">关卡选择</button>
+</div>
+<button class="btn btn-block btn-small" onclick="showShareCard()">分享成绩</button>
+</div>
+
+<!-- HUB SCREEN (Stats/Achievements/KB) -->
+<div class="screen" id="screen-hub">
+<div class="game-header"><div class="game-title" style="font-size:1.4em">个人中心</div></div>
+<div class="tab-bar">
+<div class="tab active" data-tab="tab-stats" onclick="switchTab('tab-stats')">数据统计</div>
+<div class="tab" data-tab="tab-achieve" onclick="switchTab('tab-achieve')">成就徽章</div>
+<div class="tab" data-tab="tab-kb" onclick="switchTab('tab-kb')">知识宝库</div>
+</div>
+<div class="tab-content active" id="tab-stats"><div class="stats-grid" id="statsGrid"></div></div>
+<div class="tab-content" id="tab-achieve"><div class="badge-grid" id="badgeGrid"></div></div>
+<div class="tab-content" id="tab-kb"><div class="kb-list" id="kbList"></div></div>
+<div class="nav-row" style="margin-top:16px"><button class="btn btn-block" onclick="showScreen('screen-home')">返回首页</button></div>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+<div class="modal" id="modalContent" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+// ============ GAME DATA ============
+const LEVELS = [
+{id:1,name:"阴阳之道",scene:"你踏入古老的医馆，拜师学艺。师父端坐堂前，手捻胡须道：'要学医，先明阴阳。'他决定考考你的基础...",
+questions:[
+{q:"阴阳学说中，以下属于'阳'的是？",opts:["寒冷","黑暗","温热","静止"],ans:2},
+{q:"人体中属阴的脏腑是？",opts:["胆","胃","肝","大肠"],ans:2},
+{q:"'阳虚则寒'说明了什么？",opts:["阳气不足导致寒象","寒邪入侵","阴气过盛","气血不足"],ans:0}
+],
+knowledge:[
+{title:"阴阳学说",desc:"阴阳是中医理论的核心基础。阳代表温热、明亮、活动、上升；阴代表寒冷、黑暗、静止、下降。",importance:"阴阳平衡是人体健康的基础，阴阳失调则生疾病。",example:"白天为阳，夜晚为阴；体表为阳，内脏为阴。",tip:"记忆口诀：阳主动热明上外，阴主静寒暗下内。"},
+{title:"脏腑阴阳属性",desc:"五脏（肝心脾肺肾）属阴，六腑（胆胃小肠大肠膀胱三焦）属阳。",importance:"辨别脏腑阴阳是诊断治疗的基础。",example:"肝为阴脏但主疏泄属阳用，体阴而用阳。",tip:"五脏藏精气为阴，六腑传化物为阳。"},
+{title:"阳虚与阴虚",desc:"阳虚则寒——阳气不足时出现畏寒肢冷等寒象。阴虚则热——阴液不足时出现潮热盗汗等热象。",importance:"是中医辨证论治的重要依据。",example:"老年人冬天怕冷多为阳虚，更年期潮热多为阴虚。",tip:"阳虚加衣不暖，阴虚五心烦热。"}
+]},
+{id:2,name:"五行奥秘",scene:"师父领你来到药圃，万草芬芳。他指着园中药材说：'万物皆有五行，五行生克制化，是为天道...'",
+questions:[
+{q:"五行中'木'对应的脏腑是？",opts:["心","肝","脾","肺"],ans:1},
+{q:"五行相克中，'火克'什么？",opts:["木","土","金","水"],ans:2},
+{q:"脾属土，其华在？",opts:["面","发","唇","爪"],ans:2}
+],
+knowledge:[
+{title:"五行与脏腑",desc:"木-肝，火-心，土-脾，金-肺，水-肾。五行对应五脏，构成中医基础理论。",importance:"五行学说解释了脏腑之间的相互关系。",example:"肝属木，木生火，所以肝火可影响心脏。",tip:"口诀：木肝火心土脾金肺水肾。"},
+{title:"五行相生相克",desc:"相生：木生火，火生土，土生金，金生水，水生木。相克：木克土，土克水，水克火，火克金，金克木。",importance:"相生相克维持五脏的动态平衡。",example:"水克火——肾水可以制约心火上炎。",tip:"相生顺时针，相克隔一个。"},
+{title:"脏腑外华",desc:"心其华在面，肺其华在毛，脾其华在唇，肝其华在爪，肾其华在发。",importance:"通过外在表现可以判断内在脏腑状况。",example:"嘴唇苍白可能是脾虚；指甲脆裂可能是肝血不足。",tip:"口诀：心面肺毛脾唇肝爪肾发。"}
+]},
+{id:3,name:"脏腑辨识",scene:"师父带你来到解剖教室，一具精美的铜人模型立于正中。'五脏六腑，各有所主，今日你要一一辨明...'",
+questions:[
+{q:"'心主血脉'是指心的什么功能？",opts:["推动血液运行","储藏血液","生成血液","过滤血液"],ans:0},
+{q:"以下哪个是六腑之一？",opts:["心","肝","胆","肾"],ans:2},
+{q:"'肺主宣发肃降'中'宣发'是指？",opts:["向上向外布散","向下清肃","收敛固涩","温煦推动"],ans:0},
+{q:"脾的主要生理功能是？",opts:["主疏泄","主运化","主宣发","主藏精"],ans:1}
+],
+knowledge:[
+{title:"心主血脉",desc:"心脏通过搏动推动血液在脉管中运行，濡养全身。心气充沛则面色红润，脉象和缓。",importance:"心是五脏六腑之大主，生命活动的主宰。",example:"心气虚则面色苍白、心悸气短。",tip:"心为君主之官，主血脉、主神明。"},
+{title:"五脏与六腑",desc:"五脏：心肝脾肺肾，主藏精气。六腑：胆胃小肠大肠膀胱三焦，主传化物。",importance:"脏腑配合，维持人体正常生理功能。",example:"肝与胆相表里，脾与胃相表里。",tip:"脏实腑空——五脏藏而不泻，六腑泻而不藏。"},
+{title:"肺的宣发肃降",desc:"宣发：向上向外布散气血津液和卫气。肃降：向下清肃，使气道通畅，输布津液。",importance:"宣发肃降失常会导致咳嗽、气喘等症。",example:"感冒鼻塞是肺失宣发，咳嗽痰多是肺失肃降。",tip:"宣发向上外，肃降向下内。"},
+{title:"脾主运化",desc:"脾主运化水谷精微和水液，是后天之本、气血生化之源。",importance:"脾胃功能正常是维持生命的关键。",example:"脾虚则消化不良、腹胀、腹泻。",tip:"脾为后天之本，胃为水谷之海。"}
+]},
+{id:4,name:"经络穴位",scene:"走进针灸室，墙上挂满穴位图。一具铜人模型上密密标注着穴位。师父递给你一根银针：'经络是气血运行的通道...'",
+questions:[
+{q:"人体有多少条正经？",opts:["8条","10条","12条","14条"],ans:2},
+{q:"合谷穴位于哪里？",opts:["手腕","手背虎口","手心","手指"],ans:1},
+{q:"足三里穴的主要功效是？",opts:["止头痛","健脾和胃","安神助眠","活血化瘀"],ans:1},
+{q:"任脉和督脉合称为？",opts:["正经","奇经八脉中的重要二脉","络脉","经筋"],ans:1}
+],
+knowledge:[
+{title:"十二正经",desc:"手三阴经、手三阳经、足三阴经、足三阳经，共十二条，是经络系统的主体。",importance:"十二正经连接脏腑，是针灸治疗的基础。",example:"手太阴肺经从胸走手，手阳明大肠经从手走头。",tip:"三阴三阳配手足，共计十二正经。"},
+{title:"合谷穴",desc:"位于手背第一二掌骨间，是手阳明大肠经的原穴。有疏风解表、镇痛通络的功效。",importance:"合谷为止痛要穴，被称为万能穴。",example:"头痛牙痛可按合谷穴缓解。",tip:"面口合谷收——面部口腔问题找合谷。"},
+{title:"足三里穴",desc:"位于外膝眼下三寸，胫骨前嵴外一横指。是胃经的合穴，有健脾和胃、强身健体的功效。",importance:"民间有'常按足三里，胜吃老母鸡'之说。",example:"消化不良、胃痛时可按揉足三里。",tip:"足三里是养生保健第一要穴。"},
+{title:"奇经八脉",desc:"督脉、任脉、冲脉、带脉、阴维脉、阳维脉、阴跷脉、阳跷脉，其中督任最重要。",importance:"奇经八脉起调节气血的作用，任督二脉为阴阳之海。",example:"气功修炼的'小周天'就是打通任督二脉。",tip:"督脉行背属阳，任脉行腹属阴。"}
+]},
+{id:5,name:"望闻问切",scene:"门诊大厅坐满了病人。师父说：'四诊合参，方能明察秋毫。今日你来试试诊断之术...'",
+questions:[
+{q:"舌质红、苔黄腻，多属？",opts:["风寒","湿热","血虚","阳虚"],ans:1},
+{q:"中医四诊中的'闻'包括？",opts:["听声音和嗅气味","只是闻气味","询问病情","观察面色"],ans:0},
+{q:"脉象'滑脉'常见于？",opts:["血虚","痰湿或孕妇","阳虚","气滞"],ans:1}
+],
+knowledge:[
+{title:"舌诊",desc:"通过观察舌质（颜色、形态）和舌苔（颜色、厚薄、润燥）来判断病情。",importance:"舌诊是中医望诊的重要组成部分，能反映脏腑气血状况。",example:"舌红苔黄腻为湿热，舌淡苔白为虚寒。",tip:"舌质看正气，舌苔看邪气。"},
+{title:"四诊——望闻问切",desc:"望：观察面色形态。闻：听声音嗅气味。问：询问症状病史。切：脉诊和按诊。",importance:"四诊合参才能全面准确地诊断疾病。",example:"望而知之谓之神，闻而知之谓之圣。",tip:"四诊中切脉最难掌握，需要长期实践。"},
+{title:"常见脉象",desc:"滑脉如珠走盘，常见于痰湿、食积、孕妇。弦脉如按琴弦，常见于肝病、疼痛。",importance:"脉诊是中医独特的诊断方法。",example:"孕妇的滑脉是正常的生理现象。",tip:"浮沉迟数滑涩弦，是最基本的八种脉象。"}
+]},
+{id:6,name:"本草识药",scene:"走进药房，百子柜林立，药香扑鼻。师父从柜中取出几味药材：'识药辨药，是为医者基本功...'",
+questions:[
+{q:"被称为'百草之王'的是？",opts:["黄芪","人参","灵芝","当归"],ans:1},
+{q:"金银花的主要功效是？",opts:["补气","清热解毒","活血","安神"],ans:1},
+{q:"四气中'寒凉'药物多用于？",opts:["阳虚证","热证","气虚证","血瘀证"],ans:1},
+{q:"'十八反'是指？",opts:["18种有毒药物","18组相互禁忌的药物","18种名贵药材","18个经典方剂"],ans:1}
+],
+knowledge:[
+{title:"人参——百草之王",desc:"人参味甘微苦，性温。归脾、肺、心经。大补元气、复脉固脱、补脾益肺、生津安神。",importance:"人参是补气第一要药，急救名方独参汤即以人参为主。",example:"体虚乏力、气短懒言可用人参进补。",tip:"人参补气，黄芪固表，两者常配伍使用。"},
+{title:"中药四气五味",desc:"四气：寒热温凉。五味：酸苦甘辛咸。寒凉药清热泻火，温热药散寒助阳。",importance:"四气五味是中药药性理论的核心。",example:"黄连性寒味苦，清热燥湿；附子性热味辛，回阳救逆。",tip:"寒者热之，热者寒之——用药要与病性相反。"},
+{title:"金银花",desc:"金银花性寒味甘，归肺心胃经，清热解毒、疏散风热，是治疗温病的要药。",importance:"金银花是最常用的清热解毒中药之一。",example:"感冒发热、咽喉肿痛可用金银花泡茶。",tip:"金银花又名忍冬，双花，是药食两用佳品。"},
+{title:"十八反与十九畏",desc:"十八反是18组配伍禁忌药物，如甘草反甘遂、大戟等。十九畏是19组应谨慎配伍的药物。",importance:"用药安全的重要保障，临床必须严格遵守。",example:"甘草不能和海藻一起使用（但有争议）。",tip:"本草明言十八反，半蒌贝蔹及攻乌...背诵口诀很重要。"}
+]},
+{id:7,name:"方剂入门",scene:"来到方剂课堂，桌上摊开一本泛黄的古方书。师父翻开说：'方从法出，法随证立，用方如用兵...'",
+questions:[
+{q:"'四君子汤'的功效是？",opts:["补血","补气健脾","清热","活血"],ans:1},
+{q:"麻黄汤主治？",opts:["风热感冒","外感风寒表实证","暑湿","气虚感冒"],ans:1},
+{q:"方剂中'君臣佐使'的'君'是指？",opts:["用量最大的药","针对主病起主要作用的药","引药归经的药","减毒的药"],ans:1}
+],
+knowledge:[
+{title:"四君子汤",desc:"由人参、白术、茯苓、甘草组成。功效补气健脾。是补气基础方。",importance:"四君子汤是所有补气方的基础，被誉为'补气第一方'。",example:"面色萎黄、食少乏力的脾气虚证可用四君子汤。",tip:"四君子补气，四物汤补血，八珍汤气血双补。"},
+{title:"麻黄汤",desc:"由麻黄、桂枝、杏仁、甘草组成。发汗解表、宣肺平喘。主治外感风寒表实证。",importance:"麻黄汤是辛温解表的代表方，也是伤寒论名方。",example:"冬天受寒，恶寒发热、无汗、头身疼痛可用。",tip:"有汗用桂枝汤，无汗用麻黄汤。"},
+{title:"君臣佐使",desc:"君药针对主病主证起主要作用；臣药辅助君药；佐药治兼证或制约君臣药毒性；使药引药归经或调和药性。",importance:"是方剂组方的基本原则。",example:"麻黄汤中麻黄为君，桂枝为臣，杏仁为佐，甘草为使。",tip:"君药不可缺，臣佐使灵活加减。"}
+]},
+{id:8,name:"食疗养生",scene:"来到膳食房，各种食材琳琅满目。师父说：'药食同源，善用食物，可以防病于未然...'",
+questions:[
+{q:"红枣的主要功效是？",opts:["清热","补气养血","利尿","止咳"],ans:1},
+{q:"体质偏寒的人应少吃？",opts:["生姜","西瓜","羊肉","桂圆"],ans:1},
+{q:"'药食同源'以下哪个既是食物又是药材？",opts:["附子","山药","麻黄","大黄"],ans:1},
+{q:"秋季养生重在养？",opts:["心","肝","肺","肾"],ans:2}
+],
+knowledge:[
+{title:"红枣的功效",desc:"红枣味甘性温，归脾胃经。补中益气、养血安神、缓和药性。",importance:"红枣是最常用的食疗补品，药食两用。",example:"气血不足可每日食用红枣3-5颗。",tip:"每日三颗枣，百岁不显老。但湿热体质不宜多吃。"},
+{title:"体质与饮食",desc:"寒性体质宜温忌凉，热性体质宜凉忌热。食物也有寒热温凉之分。",importance:"根据体质选择饮食是中医养生的基本原则。",example:"寒性体质应少吃西瓜、梨等寒凉水果。",tip:"寒者温之——生姜、羊肉、桂圆适合寒性体质。"},
+{title:"药食同源",desc:"很多食物同时具有食用和药用价值，如山药、薏米、莲子、枸杞等。",importance:"合理利用药食同源食材可以日常保健。",example:"山药健脾补肺，可做粥做菜日常食用。",tip:"附子、麻黄、大黄为纯药物，不可当食物用。"},
+{title:"四季养生",desc:"春养肝、夏养心、长夏养脾、秋养肺、冬养肾。顺应自然规律养生。",importance:"因时制宜是中医养生的重要原则。",example:"秋季干燥应多吃润肺食物如梨、百合。",tip:"春生夏长秋收冬藏，养生要顺应四时。"}
+]},
+{id:9,name:"四季养生",scene:"四季养生讲堂内，墙上挂着春夏秋冬四幅画卷。师父说：'天人合一，顺应四时方为养生之道...'",
+questions:[
+{q:"春季养生应注重养护哪个脏腑？",opts:["心","肝","脾","肺"],ans:1},
+{q:"'冬吃萝卜夏吃姜'的道理是？",opts:["顺应时令调理","个人偏好","药物搭配","无科学依据"],ans:0},
+{q:"中医认为最佳的入睡时间是？",opts:["晚8点","晚9点","亥时(21-23点)","子时以后"],ans:2}
+],
+knowledge:[
+{title:"春季养肝",desc:"春属木对应肝，春季阳气升发，肝气旺盛。宜疏肝理气、调畅情志。",importance:"春季养肝可以预防肝气郁结引起的各种疾病。",example:"春季宜多食绿色蔬菜，保持心情舒畅。",tip:"春天容易发脾气，要注意调节情绪。"},
+{title:"冬吃萝卜夏吃姜",desc:"冬天人体阳气内收，容易内热，萝卜清热消食。夏天贪凉伤脾胃，姜能温中散寒。",importance:"这是中医因时制宜的智慧体现。",example:"夏天吹空调吃冷饮后，喝姜茶可以暖胃。",tip:"逆向调理——冬清内热，夏散外寒。"},
+{title:"十二时辰养生",desc:"亥时(21-23点)三焦经当令，是入睡的最佳时间。子时(23-1点)胆经当令，必须进入深睡眠。",importance:"顺应十二时辰养生可以事半功倍。",example:"熬夜伤肝胆，长期会导致免疫力下降。",tip:"子午觉很重要——子时入睡，午时小憩。"}
+]},
+{id:10,name:"综合实战",scene:"终于到了独立坐诊的日子！师父在旁观察，一位位病人走进诊室。这是你证明自己的时刻...",
+questions:[
+{q:"患者面色萎黄、乏力、食少，最可能是？",opts:["心血虚","脾气虚","肝火旺","肾阳虚"],ans:1},
+{q:"治疗原则'急则治标'适用于？",opts:["慢性病","大出血等危急情况","所有疾病","康复期"],ans:1},
+{q:"'上工治未病'的含义是？",opts:["治疗已病","预防为主","只治小病","不治之症"],ans:1},
+{q:"以下哪项体现了中医的整体观念？",opts:["头痛医头","从五脏六腑整体辨证","只看症状","只用西药"],ans:1}
+],
+knowledge:[
+{title:"辨证论治",desc:"通过望闻问切收集信息，分析病因病机，确定证型，制定治法方药。是中医临床的核心。",importance:"辨证论治是中医区别于西医的关键特征。",example:"同样头痛，风寒用辛温解表，风热用辛凉解表。",tip:"同病异治、异病同治——关键是看证不是看病。"},
+{title:"治则治法",desc:"急则治标、缓则治本、标本兼治。根据病情轻重缓急选择不同治疗策略。",importance:"灵活运用治则是临床水平的体现。",example:"大出血时先止血（治标），稳定后再补气血（治本）。",tip:"急危重症先治标保命，慢性病着重治本求因。"},
+{title:"治未病思想",desc:"上工治未病，意为高明的医生注重预防疾病。包括未病先防和既病防变两层含义。",importance:"预防思想是中医理论的重要组成部分。",example:"通过养生保健、调节情志来预防疾病发生。",tip:"扁鹊三兄弟的故事完美诠释了治未病的思想。"},
+{title:"整体观念",desc:"中医认为人体是一个有机整体，局部病变会影响全身，脏腑之间相互关联。同时人与自然也是统一的。",importance:"整体观念是中医学的基本特点之一。",example:"肝气不舒可能导致脾胃不和、消化不良。",tip:"不能头痛医头脚痛医脚，要从整体出发。"}
+]}
+];
+
+const ACHIEVEMENTS = [
+{id:'beginner',name:'初入杏林',icon:'\u{1F331}',desc:'完成第1关',check:s=>s.levels[1]&&s.levels[1].passed},
+{id:'yinyang',name:'阴阳悟者',icon:'\u2695\uFE0F',desc:'第1关获得三星',check:s=>s.levels[1]&&s.levels[1].stars>=3},
+{id:'herb',name:'本草学徒',icon:'\u{1F33F}',desc:'完成第6关',check:s=>s.levels[6]&&s.levels[6].passed},
+{id:'allclear',name:'悬壶济世',icon:'\u{1F3E5}',desc:'通关全部10关',check:s=>{for(let i=1;i<=10;i++)if(!s.levels[i]||!s.levels[i].passed)return false;return true}},
+{id:'stars15',name:'医术精湛',icon:'\u2B50',desc:'获得15颗星以上',check:s=>getTotalStars(s)>=15},
+{id:'speed',name:'妙手回春',icon:'\u26A1',desc:'任意一关30秒内通关',check:s=>{for(let k in s.levels)if(s.levels[k].passed&&s.levels[k].time<=30)return true;return false}},
+{id:'perfect',name:'完美无瑕',icon:'\u{1F4AF}',desc:'任意一关全部答对',check:s=>{for(let k in s.levels)if(s.levels[k].correctRate>=100)return true;return false}},
+{id:'streak',name:'连战连捷',icon:'\u{1F525}',desc:'连续通关3关',check:s=>s.maxStreak>=3},
+{id:'reader',name:'博览医书',icon:'\u{1F4DA}',desc:'查看知识库10次',check:s=>s.kbViews>=10},
+{id:'master',name:'岐黄圣手',icon:'\u{1F451}',desc:'全部三星通关',check:s=>{for(let i=1;i<=10;i++)if(!s.levels[i]||s.levels[i].stars<3)return false;return true}}
+];
+
+const MILESTONES = [
+{count:1,icon:'\u{1F331}',title:'初出茅庐',desc:'你已经迈出了第一步！继续加油！'},
+{count:3,icon:'\u{1F525}',title:'小有所成',desc:'三关已过，你的中医知识初见功底！'},
+{count:5,icon:'\u{1F31F}',title:'学有所成',desc:'半程过关！你已经掌握了不少中医知识！'},
+{count:10,icon:'\u{1F451}',title:'名医之路',desc:'十关全部通过！你已经成为一名合格的中医！'}
+];
+
+// ============ STATE ============
+let gameState = loadState();
+let currentLevel = null;
+let currentQIndex = 0;
+let hp = 100;
+let timer = 60;
+let timerInterval = null;
+let answers = [];
+let levelStartTime = 0;
+let soundEnabled = true;
+let audioCtx = null;
+
+function defaultState(){return {levels:{},totalTime:0,kbViews:0,maxStreak:0,currentStreak:0,unlockedAchievements:[]}}
+function loadState(){try{let s=JSON.parse(localStorage.getItem('tcm_game_state'));return s||defaultState()}catch(e){return defaultState()}}
+function saveState(){localStorage.setItem('tcm_game_state',JSON.stringify(gameState))}
+function getTotalStars(s){let t=0;for(let k in s.levels)t+=(s.levels[k].stars||0);return t}
+function getTotalPassed(s){let t=0;for(let k in s.levels)if(s.levels[k].passed)t++;return t}
+
+// ============ AUDIO ============
+function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)()}
+function playTone(freq,dur,type,vol){
+if(!soundEnabled)return;
+try{
+initAudio();
+let o=audioCtx.createOscillator(),g=audioCtx.createGain();
+o.type=type||'sine';o.frequency.value=freq;
+g.gain.value=vol||.15;
+g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+o.connect(g);g.connect(audioCtx.destination);
+o.start();o.stop(audioCtx.currentTime+dur);
+}catch(e){}
+}
+function sfxCorrect(){playTone(523,.1,'sine',.15);setTimeout(()=>playTone(659,.15,'sine',.15),100)}
+function sfxWrong(){playTone(200,.3,'sawtooth',.1)}
+function sfxPass(){playTone(523,.12,'sine',.12);setTimeout(()=>playTone(659,.12,'sine',.12),120);setTimeout(()=>playTone(784,.2,'sine',.12),240)}
+function sfxFail(){playTone(293,.2,'sawtooth',.1);setTimeout(()=>playTone(247,.3,'sawtooth',.1),200)}
+function sfxAchieve(){playTone(784,.1,'sine',.12);setTimeout(()=>playTone(988,.1,'sine',.12),100);setTimeout(()=>playTone(1175,.2,'sine',.12),200)}
+
+function toggleSound(){
+soundEnabled=!soundEnabled;
+document.querySelectorAll('.sound-toggle').forEach(b=>b.innerHTML=soundEnabled?'&#128266;':'&#128264;');
+if(soundEnabled){initAudio();playTone(523,.1,'sine',.1)}
+}
+
+// ============ SCREENS ============
+function showScreen(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+window.scrollTo(0,0);
+}
+
+// ============ LEVEL SELECT ============
+function renderLevels(){
+let grid=document.getElementById('levelGrid');
+grid.innerHTML='';
+LEVELS.forEach((lv,i)=>{
+let num=lv.id;
+let unlocked=num===1||gameState.levels[num-1]&&gameState.levels[num-1].passed;
+let data=gameState.levels[num]||{};
+let stars=data.stars||0;
+let card=document.createElement('div');
+card.className='level-card'+(unlocked?'':' locked');
+card.innerHTML=`<div class="level-num">${num}</div><div class="level-name">${lv.name}</div><div class="stars">${renderStars(stars)}</div>`;
+if(unlocked)card.onclick=()=>startLevel(num);
+grid.appendChild(card);
+});
+}
+function renderStars(n){
+let s='';
+for(let i=0;i<3;i++)s+=i<n?'<span class="star-filled">\u2605</span>':'<span class="star-empty">\u2606</span>';
+return s;
+}
+
+// ============ GAME LOGIC ============
+function startLevel(num){
+currentLevel=LEVELS.find(l=>l.id===num);
+if(!currentLevel)return;
+currentQIndex=0;hp=100;timer=60;answers=[];
+levelStartTime=Date.now();
+updateHP();
+document.getElementById('gameLevelTitle').textContent='第'+num+'关：'+currentLevel.name;
+document.getElementById('sceneDesc').textContent=currentLevel.scene;
+showScreen('screen-game');
+renderQuestion();
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timerInterval);
+timerInterval=setInterval(()=>{
+timer--;
+let el=document.getElementById('timerDisplay');
+el.textContent=timer+'s';
+if(timer<=15)el.classList.add('warning');else el.classList.remove('warning');
+if(timer<=0){clearInterval(timerInterval);endLevel()}
+},1000);
+}
+
+function updateHP(){
+let fill=document.getElementById('hpFill');
+fill.style.width=Math.max(0,hp)+'%';
+fill.setAttribute('data-hp',hp);
+if(hp<=30)fill.style.background='linear-gradient(90deg,#c0392b,#e74c3c)';
+else if(hp<=60)fill.style.background='linear-gradient(90deg,#e67e22,#f39c12)';
+else fill.style.background='linear-gradient(90deg,var(--vermilion),#c0392b)';
+}
+
+function renderQuestion(){
+let qs=currentLevel.questions;
+if(currentQIndex>=qs.length){endLevel();return}
+let q=qs[currentQIndex];
+// Progress dots
+let dots=document.getElementById('progressDots');
+dots.innerHTML='';
+for(let i=0;i<qs.length;i++){
+let d=document.createElement('span');
+d.className='dot';
+if(i<currentQIndex)d.classList.add(answers[i]?'done':'wrong-dot');
+else if(i===currentQIndex)d.classList.add('current');
+dots.appendChild(d);
+}
+document.getElementById('qCounter').textContent='第 '+(currentQIndex+1)+' / '+qs.length+' 题';
+document.getElementById('qText').textContent=q.q;
+let box=document.getElementById('optionsBox');
+box.innerHTML='';
+q.opts.forEach((opt,i)=>{
+let div=document.createElement('div');
+div.className='option';
+div.textContent=String.fromCharCode(65+i)+'. '+opt;
+div.onclick=()=>selectAnswer(i);
+box.appendChild(div);
+});
+document.getElementById('feedbackArea').innerHTML='';
+document.getElementById('nextQBtn').style.display='none';
+}
+
+function selectAnswer(idx){
+let q=currentLevel.questions[currentQIndex];
+let opts=document.querySelectorAll('#optionsBox .option');
+opts.forEach(o=>o.classList.add('disabled'));
+let correct=idx===q.ans;
+answers.push(correct);
+opts[idx].classList.add(correct?'correct':'wrong');
+if(!correct)opts[q.ans].classList.add('correct');
+if(correct){hp=Math.min(100,hp+5);sfxCorrect()}
+else{hp=Math.max(0,hp-15);sfxWrong()}
+updateHP();
+// feedback
+let fb=document.getElementById('feedbackArea');
+if(correct){
+fb.innerHTML='<div style="color:var(--success);font-size:.9em;text-align:center;padding:6px">&#10004; 回答正确！气血 +5</div>';
+}else{
+fb.innerHTML='<div style="color:var(--danger);font-size:.9em;text-align:center;padding:6px">&#10008; 回答错误！气血 -15<br><span style="color:var(--gold);font-size:.85em">正确答案：'+String.fromCharCode(65+q.ans)+'. '+q.opts[q.ans]+'</span></div>';
+}
+if(hp<=0){clearInterval(timerInterval);setTimeout(()=>endLevel(),800);return}
+document.getElementById('nextQBtn').style.display='inline-block';
+}
+
+function nextQuestion(){
+currentQIndex++;
+renderQuestion();
+}
+
+function endLevel(){
+clearInterval(timerInterval);
+let totalQ=currentLevel.questions.length;
+let correctCount=answers.filter(a=>a).length;
+let rate=Math.round(correctCount/totalQ*100);
+let timeUsed=Math.round((Date.now()-levelStartTime)/1000);
+let timeLeft=Math.max(0,60-timeUsed);
+let timePercent=timeLeft/60*100;
+// Stars
+let stars=0;
+let passed=rate>=60&&hp>0;
+if(passed){
+stars=1;
+if(rate>=70)stars=2;
+if(rate>=90&&timePercent>=40)stars=3;
+}
+// Save
+let lvId=currentLevel.id;
+let prev=gameState.levels[lvId]||{};
+gameState.levels[lvId]={
+passed:passed||prev.passed||false,
+stars:Math.max(stars,prev.stars||0),
+correctRate:Math.max(rate,prev.correctRate||0),
+time:prev.time?Math.min(timeUsed,prev.time):timeUsed,
+bestHP:Math.max(hp,prev.bestHP||0)
+};
+gameState.totalTime=(gameState.totalTime||0)+timeUsed;
+if(passed){
+gameState.currentStreak=(gameState.currentStreak||0)+1;
+gameState.maxStreak=Math.max(gameState.maxStreak||0,gameState.currentStreak);
+}else{
+gameState.currentStreak=0;
+}
+saveState();
+// Show result
+showResult(passed,stars,rate,correctCount,totalQ,timeUsed,hp);
+// Check achievements & milestones
+setTimeout(()=>{checkAchievements();checkMilestones()},600);
+}
+
+function showResult(passed,stars,rate,correct,total,time,finalHP){
+showScreen('screen-result');
+document.getElementById('resultTitle').textContent=passed?'第'+currentLevel.id+'关 通关成功！':'第'+currentLevel.id+'关 挑战失败';
+document.getElementById('resultStars').innerHTML=renderStars(stars);
+let msgs=[''];
+if(stars===3)msgs=['完美通关！你已深谙此道！'];
+else if(stars===2)msgs=['表现不错！再接再厉可获三星！'];
+else if(stars===1)msgs=['勉强通关，还需多加修炼。'];
+else msgs=['未能通关，不要灰心，再试一次！'];
+document.getElementById('resultMsg').textContent=msgs[0];
+if(passed)sfxPass();else sfxFail();
+document.getElementById('resultStats').innerHTML=`
+<div class="stat-item"><div class="stat-value">${correct}/${total}</div><div class="stat-label">正确题数</div></div>
+<div class="stat-item"><div class="stat-value">${rate}%</div><div class="stat-label">正确率</div></div>
+<div class="stat-item"><div class="stat-value">${time}s</div><div class="stat-label">用时</div></div>
+<div class="stat-item"><div class="stat-value">${finalHP}</div><div class="stat-label">剩余气血</div></div>`;
+// Encourage
+let enc='';
+if(!passed&&rate>=50)enc='"失败乃成功之母。"——再试一次，你离通关只有一步之遥！';
+else if(!passed)enc='"千里之行，始于足下。"——回顾知识点，重新出发！';
+else if(passed&&stars<3&&rate>=80)enc='"精益求精。"——你已经很接近三星了，加快速度试试！';
+else if(stars===3)enc='"上工治未病，你已深得其道！"';
+document.getElementById('encourageMsg').textContent=enc;
+// Confetti for 3 stars
+if(stars===3)launchConfetti();
+}
+
+function retryLevel(){if(currentLevel)startLevel(currentLevel.id)}
+
+// ============ ACHIEVEMENTS ============
+function checkAchievements(){
+let newOnes=[];
+ACHIEVEMENTS.forEach(a=>{
+if(!gameState.unlockedAchievements.includes(a.id)&&a.check(gameState)){
+gameState.unlockedAchievements.push(a.id);
+newOnes.push(a);
+}
+});
+saveState();
+newOnes.forEach((a,i)=>setTimeout(()=>showAchievementPopup(a),i*3200));
+}
+
+function showAchievementPopup(a){
+sfxAchieve();
+let div=document.createElement('div');
+div.className='achievement-popup';
+div.innerHTML=`<div class="achieve-icon">${a.icon}</div><div class="achieve-text"><div class="achieve-name">${a.name}</div><div>${a.desc}</div></div>`;
+document.body.appendChild(div);
+setTimeout(()=>div.remove(),3000);
+}
+
+// ============ MILESTONES ============
+function checkMilestones(){
+let passed=getTotalPassed(gameState);
+let shown=JSON.parse(localStorage.getItem('tcm_milestones_shown')||'[]');
+MILESTONES.forEach(m=>{
+if(passed>=m.count&&!shown.includes(m.count)){
+shown.push(m.count);
+localStorage.setItem('tcm_milestones_shown',JSON.stringify(shown));
+setTimeout(()=>showMilestonePopup(m),1500);
+}
+});
+}
+
+function showMilestonePopup(m){
+let overlay=document.createElement('div');
+overlay.className='milestone-popup';
+overlay.innerHTML=`<div class="milestone-card"><div class="milestone-icon">${m.icon}</div><div class="milestone-title">${m.title}</div><div class="milestone-desc">${m.desc}</div><button class="btn" onclick="this.closest('.milestone-popup').remove()">太好了！</button></div>`;
+document.body.appendChild(overlay);
+}
+
+// ============ CONFETTI ============
+function launchConfetti(){
+let container=document.createElement('div');
+container.className='confetti-container';
+document.body.appendChild(container);
+let colors=['#FFD700','#FF6347','#8B4513','#4CAF50','#E8C67A','#8B0000'];
+for(let i=0;i<40;i++){
+let c=document.createElement('div');
+c.className='confetti';
+c.style.left=Math.random()*100+'%';
+c.style.background=colors[Math.floor(Math.random()*colors.length)];
+c.style.animationDelay=Math.random()*2+'s';
+c.style.width=(4+Math.random()*8)+'px';
+c.style.height=(4+Math.random()*8)+'px';
+c.style.borderRadius=Math.random()>.5?'50%':'0';
+container.appendChild(c);
+}
+setTimeout(()=>container.remove(),4000);
+}
+
+// ============ TABS & HUB ============
+function switchTab(tabId){
+document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tabId));
+document.querySelectorAll('.tab-content').forEach(t=>t.classList.toggle('active',t.id===tabId));
+if(tabId==='tab-stats')renderStats();
+if(tabId==='tab-achieve')renderAchievements();
+if(tabId==='tab-kb')renderKB();
+}
+
+function renderStats(){
+let s=gameState;
+let totalPassed=getTotalPassed(s);
+let totalStars=getTotalStars(s);
+let totalQ=0,totalCorrect=0;
+for(let k in s.levels){let d=s.levels[k];if(d.correctRate!==undefined){let lv=LEVELS.find(l=>l.id==k);if(lv){totalQ+=lv.questions.length;totalCorrect+=Math.round(d.correctRate/100*lv.questions.length)}}}
+let avgRate=totalQ>0?Math.round(totalCorrect/totalQ*100):0;
+let mins=Math.floor((s.totalTime||0)/60);
+let secs=(s.totalTime||0)%60;
+document.getElementById('statsGrid').innerHTML=`
+<div class="stats-card"><div class="val">${totalPassed}/10</div><div class="lbl">通关关卡</div></div>
+<div class="stats-card"><div class="val">${totalStars}/30</div><div class="lbl">总星数</div></div>
+<div class="stats-card"><div class="val">${avgRate}%</div><div class="lbl">总正确率</div></div>
+<div class="stats-card"><div class="val">${mins}m${secs}s</div><div class="lbl">总游戏时间</div></div>
+<div class="stats-card"><div class="val">${s.maxStreak||0}</div><div class="lbl">最长连胜</div></div>
+<div class="stats-card"><div class="val">${s.unlockedAchievements.length}/${ACHIEVEMENTS.length}</div><div class="lbl">成就达成</div></div>`;
+}
+
+function renderAchievements(){
+let grid=document.getElementById('badgeGrid');
+grid.innerHTML='';
+ACHIEVEMENTS.forEach(a=>{
+let unlocked=gameState.unlockedAchievements.includes(a.id);
+grid.innerHTML+=`<div class="badge-item ${unlocked?'unlocked':'locked'}"><div class="badge-icon">${a.icon}</div><div class="badge-name">${a.name}</div><div style="font-size:.65em;color:#888;margin-top:2px">${a.desc}</div></div>`;
+});
+}
+
+function renderKB(){
+let list=document.getElementById('kbList');
+list.innerHTML='';
+LEVELS.forEach(lv=>{
+let unlocked=gameState.levels[lv.id]&&gameState.levels[lv.id].passed;
+let secDiv=document.createElement('div');
+secDiv.style.marginBottom='12px';
+secDiv.innerHTML=`<div style="color:var(--text-gold);font-size:.9em;font-weight:bold;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(212,165,116,.2)">第${lv.id}关：${lv.name} ${unlocked?'':'&#128274;'}</div>`;
+if(unlocked&&lv.knowledge){
+lv.knowledge.forEach(k=>{
+let item=document.createElement('div');
+item.className='kb-item';
+item.innerHTML=`<div class="kb-title">${k.title}</div><div class="kb-preview">${k.desc.substring(0,40)}...</div>`;
+item.onclick=()=>{showKnowledgeCard(k);gameState.kbViews=(gameState.kbViews||0)+1;saveState();checkAchievements()};
+secDiv.appendChild(item);
+});
+}else if(!unlocked){
+secDiv.innerHTML+=`<div style="color:#666;font-size:.8em;padding:8px">通关后解锁知识点</div>`;
+}
+list.appendChild(secDiv);
+});
+}
+
+// ============ KNOWLEDGE CARD MODAL ============
+function showKnowledgeCard(k){
+let modal=document.getElementById('modalContent');
+modal.innerHTML=`<button class="modal-close" onclick="closeModalDirect()">&times;</button>
+<div class="modal-title" style="color:var(--purple)">${k.title}</div>
+<div style="margin:10px 0">
+<div style="font-size:.85em;color:var(--text-light);line-height:1.6;margin-bottom:12px">${k.desc}</div>
+<div style="background:rgba(123,45,142,.1);border-left:3px solid var(--purple);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0">
+<div style="color:var(--purple);font-size:.8em;font-weight:bold">重要性</div>
+<div style="color:var(--gold);font-size:.8em;margin-top:2px">${k.importance}</div>
+</div>
+<div style="background:rgba(139,69,19,.15);border-left:3px solid var(--gold);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0">
+<div style="color:var(--text-gold);font-size:.8em;font-weight:bold">举例</div>
+<div style="color:var(--gold);font-size:.8em;margin-top:2px">${k.example}</div>
+</div>
+<div style="background:rgba(76,175,80,.1);border-left:3px solid var(--success);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0">
+<div style="color:var(--success);font-size:.8em;font-weight:bold">记忆要点</div>
+<div style="color:var(--gold);font-size:.8em;margin-top:2px">${k.tip}</div>
+</div>
+</div>`;
+document.getElementById('modalOverlay').classList.add('active');
+}
+
+function closeModal(e){if(e.target===document.getElementById('modalOverlay'))closeModalDirect()}
+function closeModalDirect(){document.getElementById('modalOverlay').classList.remove('active')}
+
+// ============ SHARE CARD ============
+function showShareCard(){
+let s=gameState;
+let totalStars=getTotalStars(s);
+let totalPassed=getTotalPassed(s);
+let modal=document.getElementById('modalContent');
+let starsHtml='';
+for(let i=1;i<=10;i++){
+let d=s.levels[i]||{};
+starsHtml+=`<div style="display:inline-block;margin:2px 4px;font-size:.75em"><span style="color:var(--gold)">${i}</span> ${renderStars(d.stars||0)}</div>`;
+}
+modal.innerHTML=`<button class="modal-close" onclick="closeModalDirect()">&times;</button>
+<div class="share-card">
+<div class="share-title">中医知识闯关</div>
+<div style="font-size:2.5em;margin:12px 0">\u2695\uFE0F</div>
+<div class="share-stats">
+<div style="font-size:1.5em;color:var(--text-gold);font-weight:bold">${totalStars} \u2605 / 30</div>
+<div style="margin-top:4px">通关 ${totalPassed}/10 关</div>
+<div style="margin-top:8px;line-height:2">${starsHtml}</div>
+<div style="margin-top:8px;font-size:.8em">成就 ${s.unlockedAchievements.length}/${ACHIEVEMENTS.length}</div>
+</div>
+<div style="margin-top:12px;font-size:.7em;color:#887766">截图分享你的中医知识水平！</div>
+</div>`;
+document.getElementById('modalOverlay').classList.add('active');
+}
+
+// ============ INIT ============
+function init(){
+renderLevels();
+// Restore sound icon
+document.querySelectorAll('.sound-toggle').forEach(b=>b.innerHTML=soundEnabled?'&#128266;':'&#128264;');
+}
+init();
+</script>
+</body>
+</html>
